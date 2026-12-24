@@ -58,7 +58,7 @@
 <div id="hud">
   <div class="stat" id="score">SCORE 0</div>
   <div class="stat" id="best">RECORD 0</div>
-  <div class="stat" id="speed">130 km/h</div>
+  <div class="stat" id="speed">0 km/h</div>
   <div class="stat" id="distance">0 m</div>
   <div class="stat" id="weather"></div>
   <div id="turbo">&#9889; TURBO : tu traverses tout<i><b id="turboFill"></b></i></div>
@@ -3600,7 +3600,7 @@ function clearObstacles(){
 function startGame(){
   clearObstacles(); resetTurbo(); cruise=BASE_SPEED;
   state='playing';
-  speed=BASE_SPEED; distance=0; score=0; passedBonus=0;
+  speed=0; launching=true; pitchK=0; car.rotation.x=0; distance=0; score=0; passedBonus=0;
   carLane=1; carX=0; car.position.x=0; car.rotation.z=0; car.rotation.y=0;
   car.position.y=0; carBounce=0;
   spawnTimer=0.6; trafficTimer=4;
@@ -3770,7 +3770,7 @@ function updateRain(dt){
 }
 
 // ============================================================ LOOP
-var carBounce=0;
+var carBounce=0, VMAX=330/3.6, launching=true, pitchK=0;
 var clock = new THREE.Clock();
 
 function tick(){
@@ -3779,7 +3779,14 @@ function tick(){
 
   if(state==='playing'){
     cruise = Math.min(MAX_SPEED, BASE_SPEED + distance*0.012);
-    speed = cruise*(1+0.65*turboK);
+    // départ arrêté puis accélération d'une vraie GT : franche en bas, de plus en plus molle en haut
+    var vT = Math.min(VMAX, cruise*(turboT>0?1.65:1)), dv = vT-speed, v0 = speed;
+    var acc = dv>0 ? (turboT>0 ? 24 : 9.5*(1-0.72*Math.min(1,speed/VMAX))) : 13;
+    speed += Math.max(-acc*dt, Math.min(acc*dt, dv));
+    if(launching && speed>=cruise*0.98){ launching=false; keepLaneOpen(); }
+    var aNow = dt>0 ? (speed-v0)/dt : 0; pitchK += (Math.max(-1,Math.min(1,aNow/12)) - pitchK)*Math.min(1,dt*5);
+    car.rotation.x = pitchK*0.022;                      // se cabre à l'accélération, plonge au ralentissement
+    var pace = Math.min(1, speed/cruise);               // au démarrage, les obstacles gardent le même espacement
     updateTurbo(dt);
     distance += speed*dt;
     score = Math.floor(distance) + passedBonus;
@@ -3845,12 +3852,12 @@ function tick(){
       }
     }
 
-    spawnTimer -= dt;
+    spawnTimer -= dt*pace;
     if(spawnTimer<=0){
       spawnRow();
       spawnTimer = Math.max(0.55, 1.35 - distance*0.0009);
     }
-    trafficTimer -= dt;
+    trafficTimer -= dt*pace;
     if(trafficTimer<=0){
       spawnTraffic();
       trafficTimer = 3.2 + Math.random()*3.5 - Math.min(1.6, distance*0.0006);
@@ -3887,7 +3894,7 @@ function tick(){
     car.rotation.y += ((LANES[carLane]-carX)*-0.12 - car.rotation.y)*0.2;
     carBounce += dt*speed*0.5;
     car.position.y = Math.sin(carBounce)*0.02;
-    for(var wi=0;wi<wheels.length;wi++) wheels[wi].rotation.x -= speed*dt*1.65;
+    for(var wi=0;wi<wheels.length;wi++) wheels[wi].rotation.x -= speed*dt/WHEEL_R;
     var steer=Math.max(-0.45,Math.min(0.45,(LANES[carLane]-carX)*0.22));
     for(var sh=0; sh<steerHolders.length; sh++) steerHolders[sh].rotation.y += (-steer - steerHolders[sh].rotation.y)*0.3;
 
@@ -3896,7 +3903,7 @@ function tick(){
     if(hornCd>0) hornCd -= dt;
 
     elScore.textContent='SCORE '+score;
-    elSpeed.textContent=Math.round(100 + speed*3.6)+' km/h';
+    elSpeed.textContent=Math.round(speed*3.6)+' km/h';
     elDist.textContent=Math.floor(distance)+' m';
   }
 
