@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Un tableau par semaine (w + numero de semaine) et un tableau "all" pour tous les temps.
+    match /boards/{board}/scores/{id} {
+      // Lecture : seulement par petites listes, jamais toute la base.
+      allow list: if request.query.limit <= 30;
+      // Ecriture : ajout d'un score valide uniquement. Ni modification, ni suppression.
+      allow create: if (board == 'all' || board == 'w' + string(int((request.time.toMillis() + 259200000) / 604800000)))
+        && id.size() == 20
+        && request.resource.data.keys().hasOnly(['n', 's', 'd', 't'])
+        && request.resource.data.keys().hasAll(['n', 's', 'd', 't'])
+        && request.resource.data.n is string
+        && request.resource.data.n.matches('^[A-Za-zÀ-ÿ0-9_.-][A-Za-zÀ-ÿ0-9 _.-]{0,10}[A-Za-zÀ-ÿ0-9_.-]$')
+        && request.resource.data.s is int
+        && request.resource.data.d is int
+        && request.resource.data.d >= 30
+        && request.resource.data.s >= request.resource.data.d
+        && request.resource.data.s <= request.resource.data.d * 3 + 300
+        && request.resource.data.s <= 200000
+        && request.resource.data.t == request.time;
+    }
+  }
+}

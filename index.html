@@ -18,6 +18,15 @@
   #speed{right:16px;font-size:15px;color:var(--cool)}
   #distance{right:16px;top:56px;font-size:13px;opacity:.85}
   #weather{left:50%;transform:translateX(-50%);font-size:13px;opacity:.9}
+  .btn2{margin-top:12px;pointer-events:auto;cursor:pointer;font-family:inherit;font-weight:900;font-size:16px;color:var(--cream);background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);min-height:44px;padding:8px 22px;border-radius:14px}
+  #lbForm{margin-top:16px;width:min(100%,340px)} #lbForm label{display:block;font-size:14px;margin-bottom:6px;color:var(--cream)}
+  #lbForm div{display:flex;gap:8px} #lbName{flex:1;min-width:0;font-family:inherit;font-weight:700;font-size:16px;padding:12px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:#fff;color:#0d1b2a}
+  #lbSend{font-family:inherit;font-weight:900;font-size:16px;border:0;border-radius:12px;padding:0 18px;min-height:46px;background:var(--sun);color:var(--ink);cursor:pointer} #lbSend:disabled{opacity:.55}
+  #lbMsg{min-height:20px;margin-top:6px;font-size:14px;color:var(--sun)}
+  #lb{z-index:30;background:rgba(10,20,34,.88)}
+  #lb h2{margin:0 0 12px;font-size:28px;color:var(--cream)} #lb .tabs{display:flex;gap:8px;margin-bottom:12px} #lb .tabs button{font-family:inherit;font-weight:700;font-size:15px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer} #lb .tabs .on{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+  #lbList{list-style:none;margin:0;padding:0;width:min(100%,380px);max-height:52vh;overflow-y:auto;text-align:left;-webkit-overflow-scrolling:touch} #lbList li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font-size:16px;color:#fff} #lbList li:nth-child(odd){background:rgba(255,255,255,.07)} #lbList li.me{background:rgba(255,210,63,.28)}
+  #lbList b{width:30px;text-align:center} #lbList span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #lbList em{font-style:normal;font-weight:900;color:var(--sun)} #lbNote{min-height:22px;margin-top:10px;font-size:15px;color:var(--cream);max-width:340px}
   #turbo{position:absolute;top:146px;left:50%;width:min(56vw,230px);transform:translate(-50%,-6px);opacity:0;transition:opacity .15s,transform .15s;padding:5px 8px 7px;border-radius:12px;background:rgba(13,27,42,.62);border:2px solid rgba(125,251,255,.6);color:#fff;font-weight:900;font-size:12px;letter-spacing:.5px;text-align:center}
   #turbo.on{opacity:1;transform:translate(-50%,0)}
   #turbo i{display:block;height:8px;margin-top:4px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}
@@ -85,6 +94,7 @@
   </div>
   <div class="sub" style="margin-top:12px">&#9889; Attrape une canette TOTO TURBO : quelques secondes de turbo, et tu passes à travers tout.</div>
   <button class="btn" id="playBtn">DÉMARRER &#127937;</button>
+  <button class="btn2" id="lbStart">&#127942; Classement</button>
   <div class="keys"><span class="kbd">&#9664;</span><span class="kbd">&#9654;</span> ou <span class="kbd">A</span><span class="kbd">D</span> pour changer de voie &nbsp;·&nbsp; <span class="kbd">ESPACE</span> ou <span class="kbd">K</span> pour klaxonner &nbsp;·&nbsp; <span class="kbd">M</span> musique</div>
 </div>
 
@@ -94,7 +104,16 @@
   <div class="go-score" id="finalScore">0</div>
   <div class="go-best" id="finalBest">Record : 0</div>
   <div class="flash" id="flash"></div>
+  <div id="lbForm" class="hidden"><label for="lbName">Ton pseudo pour le classement (visible par tous)</label><div><input id="lbName" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false"><button id="lbSend">Envoyer</button></div><p id="lbMsg" role="status"></p></div>
   <button class="btn" id="againBtn">REPRENDRE LA ROUTE</button>
+  <button class="btn2" id="lbOver">&#127942; Classement</button>
+</div>
+<div class="screen hidden" id="lb">
+  <h2>&#127942; Classement</h2>
+  <div class="tabs"><button id="lbW">Cette semaine</button><button id="lbA">Tous les temps</button></div>
+  <ol id="lbList"></ol>
+  <p id="lbNote" role="status"></p>
+  <button class="btn2" id="lbClose">Retour</button>
 </div>
 
 <script>
@@ -3668,7 +3687,7 @@ function startGame(){
   biomeFogColor.setHex(BIOMES[0].fog);
   for(var sp=splashes.length-1;sp>=0;sp--){ scene.remove(splashes[sp]); splashes.splice(sp,1); }
   for(var pd2=0;pd2<pedestrians.length;pd2++){ resetPedestrian(pedestrians[pd2], 6 - pd2*20 - Math.random()*10); pedestrians[pd2].position.y=0; pedestrians[pd2].userData.jumpV=0; }
-  startScreen.classList.add('hidden');
+  startScreen.classList.add('hidden'); LB.hide();
   overScreen.classList.add('hidden');
   flash.textContent='';
   musicVolume(0.6);
@@ -3676,6 +3695,41 @@ function startGame(){
 }
 var REMARKS=['Presque la frontière !','La douane te salue.','Peau de banane fatale.','Poubelle 1 — TOTO 0.','Fouille au corps en approche…'];
 var CAR_REMARKS=['Percuté par une Twingo. La honte.','Collision frontale. Aïe.','Elle avait ses pleins phares, pourtant.','Le constat amiable va être long.'];
+// ============================================================ CLASSEMENT EN LIGNE (Firestore, règles : ajout de scores plausibles seulement)
+var LB=(function(){
+  var D='projects/toto-mobile/databases/(default)/documents', U='https://firestore.googleapis.com/v1/'+D, $=function(i){ return document.getElementById(i); }, cache={}, tab='week', last=null, busy=false, back=null;
+  function week(){ return 'w'+Math.floor((Date.now()+259200000)/604800000); }
+  function get(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return mem[k]||''; } } var mem={};
+  function set(k,v){ mem[k]=String(v); try{ localStorage.setItem(k,v); }catch(e){} }
+  function id(){ var s='',a='abcdefghijkmnpqrstuvwxyz23456789',r=new Uint8Array(20); (window.crypto||{getRandomValues:function(x){ for(var i=0;i<20;i++) x[i]=Math.random()*256; }}).getRandomValues(r); for(var i=0;i<20;i++) s+=a[r[i]%32]; return s; }
+  // filtre à grossièretés, y compris les lettres remplacées par des chiffres
+  var BAD=/(merd|put(e|ain)|salop|conn(ard|asse)|encul|nique|niker|batard|pede|tapet|negr|bougnoul|youp|bicot|bite|couill|chatte|nazi|hitler|viol(eur|er)|fuck|shit|bitch|cunt|nigg|fag+ot|rape|porn|whore|slut|dick)/;
+  function bad(n){ var t=n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[4@]/g,'a').replace(/3/g,'e').replace(/[1!]/g,'i').replace(/0/g,'o').replace(/5/g,'s').replace(/7/g,'t').replace(/[^a-z]/g,''); return BAD.test(t); }
+  function clean(n){ return n.replace(/\s+/g,' ').trim(); }
+  function call(u,b){ var c=new AbortController(), t=setTimeout(function(){ c.abort(); },9000); return fetch(u,{method:'POST',body:JSON.stringify(b),signal:c.signal}).then(function(r){ clearTimeout(t); if(!r.ok) throw new Error(r.status); return r.json(); }); }
+  function load(k){ var b=k==='all'?'all':week(), c=cache[b]; if(c&&Date.now()-c.at<30000) return Promise.resolve(c.rows);
+    return call(U+'/boards/'+b+':runQuery',{structuredQuery:{from:[{collectionId:'scores'}],orderBy:[{field:{fieldPath:'s'},direction:'DESCENDING'}],limit:30}}).then(function(j){ var seen={}, rows=[];
+      j.forEach(function(x){ if(!x.document) return; var f=x.document.fields, n=f.n.stringValue, key=n.toLowerCase(); if(seen[key]) return; seen[key]=1; rows.push({n:bad(n)?'Pilote':n, k:key, s:+f.s.integerValue}); }); cache[b]={at:Date.now(),rows:rows}; return rows; }); }
+  function best(k){ if(k==='all') return +get('toto_lb_all')||0; var p=get('toto_lb_week').split(':'); return p[0]===week()?+p[1]||0:0; }
+  function draw(){ var L=$('lbList'), k=tab; $('lbW').classList.toggle('on',k==='week'); $('lbA').classList.toggle('on',k==='all'); $('lbW').setAttribute('aria-pressed',k==='week'); $('lbA').setAttribute('aria-pressed',k==='all'); L.textContent=''; $('lbNote').textContent='Chargement\u2026';
+    load(k).then(function(rows){ if(tab!==k) return; var me=clean(get('toto_pseudo')).toLowerCase(), mine=-1; L.textContent='';
+      rows.forEach(function(r,i){ if(r.k===me&&best(k)) mine=i; if(i>=20) return; var li=document.createElement('li'), a=document.createElement('b'), n=document.createElement('span'), s=document.createElement('em'); a.textContent=i<3?['\uD83E\uDD47','\uD83E\uDD48','\uD83E\uDD49'][i]:i+1; n.textContent=r.n; s.textContent=r.s.toLocaleString('fr-CH'); if(i===mine) li.className='me'; li.appendChild(a); li.appendChild(n); li.appendChild(s); L.appendChild(li); });
+      $('lbNote').textContent=!rows.length?'Personne pour l\u2019instant. La premi\u00E8re place est libre !':mine>=0?'Tu es '+(mine===0?'1er':(mine+1)+'e')+(k==='week'?' cette semaine.':' de tous les temps.'):best(k)&&rows.length>=20?'Il te manque '+(rows[Math.min(19,rows.length-1)].s-best(k)+1).toLocaleString('fr-CH')+' points pour entrer dans le top 20.':'';
+    }).catch(function(){ if(tab===k) $('lbNote').textContent='Classement injoignable. V\u00E9rifie ta connexion, ou joue depuis le site du jeu.'; }); }
+  function open(from){ back=from; from.classList.add('hidden'); $('lb').classList.remove('hidden'); draw(); }
+  function close(){ $('lb').classList.add('hidden'); if(back) back.classList.remove('hidden'); }
+  function over(sc,di){ last={s:sc,d:Math.floor(di)}; var ok=last.d>=30&&(sc>best('week')||sc>best('all')); $('lbForm').classList.toggle('hidden',!ok); $('lbMsg').textContent=''; $('lbName').value=get('toto_pseudo'); $('lbSend').disabled=false; }
+  function send(){ if(busy||!last) return; var n=clean($('lbName').value), m=$('lbMsg');
+    if(!/^[A-Za-z\u00C0-\u00FF0-9_.-][A-Za-z\u00C0-\u00FF0-9 _.-]{0,10}[A-Za-z\u00C0-\u00FF0-9_.-]$/.test(n)){ m.textContent='2 \u00E0 12 lettres ou chiffres.'; return; } if(bad(n)){ m.textContent='Choisis un autre pseudo.'; return; }
+    var to=[]; if(last.s>best('week')) to.push(week()); if(last.s>best('all')) to.push('all'); if(!to.length) return; var w=to.map(function(b){ return {update:{name:D+'/boards/'+b+'/scores/'+id(),fields:{n:{stringValue:n},s:{integerValue:String(last.s)},d:{integerValue:String(last.d)}}},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}; });
+    busy=true; $('lbSend').disabled=true; m.textContent='Envoi\u2026'; var sent=last;
+    call(U+':commit',{writes:w}).then(function(){ busy=false; set('toto_pseudo',n); if(sent.s>best('week')) set('toto_lb_week',week()+':'+sent.s); if(sent.s>best('all')) set('toto_lb_all',sent.s); cache={}; $('lbForm').classList.add('hidden'); m.textContent=''; $('lbName').blur(); if(state==='over'){ tab='week'; open($('over')); } })
+     .catch(function(){ busy=false; $('lbSend').disabled=false; m.textContent='Envoi impossible. R\u00E9essaie, ou joue depuis le site du jeu.'; }); }
+  $('lbName').addEventListener('keydown',function(e){ e.stopPropagation(); if(e.key==='Enter') send(); }); $('lbName').addEventListener('keyup',function(e){ e.stopPropagation(); });
+  $('lbSend').addEventListener('click',send); $('lbW').addEventListener('click',function(){ tab='week'; draw(); }); $('lbA').addEventListener('click',function(){ tab='all'; draw(); }); $('lbClose').addEventListener('click',close);
+  $('lbStart').addEventListener('click',function(){ open($('start')); }); $('lbOver').addEventListener('click',function(){ open($('over')); });
+  return {over:over, hide:function(){ $('lb').classList.add('hidden'); }};
+})();
 function gameOver(cause){
   state='over';
   best=Math.max(best,score);
@@ -3684,7 +3738,7 @@ function gameOver(cause){
   finalScore.textContent=score;
   finalBest.textContent='Record : '+best + (score>=best?'  \uD83C\uDFC6 nouveau !':'');
   flash.textContent = cause;
-  overScreen.classList.remove('hidden');
+  overScreen.classList.remove('hidden'); LB.over(score,distance);
   musicVolume(0.22);
 }
 // ---- bande son ----
