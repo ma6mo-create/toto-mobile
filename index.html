@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>TOTO mobile</title>
-<meta name="claude:search" content="Jeu de course 3D en vue arrière : on pilote un coupé argenté sur trois voies et on esquive douaniers, poubelles, bananes et citadines orange en sens inverse. Décor urbain moderne en 3D, cycle jour/nuit, pluie, flaques à éclabousser, klaxon et paysages qui changent (ville, mer, village, montagne). Bande son en boucle avec bouton pour la couper. Style arcade, endless runner.">
+<meta name="claude:search" content="Jeu de course 3D en vue arrière : on pilote un coupé argenté sur trois voies et on esquive douaniers, sandwichs triangle, bananes et citadines orange en sens inverse. Décor urbain moderne en 3D, cycle jour/nuit, pluie, flaques à éclabousser, klaxon et paysages qui changent (ville, mer, village, montagne). Bande son en boucle avec bouton pour la couper. Style arcade, endless runner.">
 <style>
   :root{ --ink:#0d1b2a; --sun:#ffd23f; --hot:#ff5964; --cool:#38b6ff; --cream:#fff4e0; }
   *{margin:0;padding:0;box-sizing:border-box}
@@ -88,7 +88,7 @@
   <div class="sub">Ta TOTO GT argentée traverse la ville. Le jour tombe, la pluie arrive, et des Twingo orange débarquent en face pleins phares. Klaxonne, et sous la pluie, roule dans les flaques : si un piéton est à côté, c'est le SPLASH — <b style="color:var(--sun)">+25 points</b>. Un contact = fin de la cavale.</div>
   <div class="obs-row">
     <div class="obs"><b>&#128110;</b>Douane</div>
-    <div class="obs"><b>&#128465;&#65039;</b>Poubelle</div>
+    <div class="obs"><b>&#129386;</b>Sandwich</div>
     <div class="obs"><b>&#127820;</b>Banane</div>
     <div class="obs"><b>&#128664;</b>Twingo</div>
   </div>
@@ -3094,45 +3094,33 @@ function makeCop(){
   pplHold(r,5,6,pad,0,0,0); g.scale.setScalar(1.24); copPool.push(g); return g;
 }
 
-function makeBin(){
-  var g = new THREE.Group();
-  var col = Math.random()<0.6 ? 0x2e7d4f : 0x4a5058;
-  var plastic = new THREE.MeshStandardMaterial({color:col, roughness:0.55, metalness:0.0});
-  var lidM = new THREE.MeshStandardMaterial({color:new THREE.Color(col).multiplyScalar(0.8), roughness:0.5});
-  // cuve à angles arrondis, légèrement évasée vers le haut
-  var w=0.62, d=0.72, r=0.1;
-  var sh=new THREE.Shape();
-  sh.moveTo(-w/2+r,-d/2); sh.lineTo(w/2-r,-d/2); sh.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);
-  sh.lineTo(w/2,d/2-r); sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2); sh.lineTo(-w/2+r,d/2);
-  sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r); sh.lineTo(-w/2,-d/2+r); sh.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);
-  var geo=new THREE.ExtrudeGeometry(sh,{depth:1.05, bevelEnabled:true, bevelSize:0.03, bevelThickness:0.03, bevelSegments:4, curveSegments:10});
-  geo.rotateX(-Math.PI/2);
-  var P=geo.attributes.position;
-  for(var i=0;i<P.count;i++){ var k=1+P.getY(i)*0.12; P.setX(i,P.getX(i)*k); P.setZ(i,P.getZ(i)*k); }
-  geo.computeVertexNormals();
-  var body=new THREE.Mesh(geo, plastic); body.position.y=0.12; body.castShadow=true; g.add(body);
-  // nervures verticales
-  for(var s=-1;s<=1;s+=2){
-    var rib=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.9,8), plastic);
-    rib.position.set(s*0.2,0.6,0.42); g.add(rib);
-  }
-  // couvercle débordant avec charnière et poignée
-  var lidGeo=new THREE.ExtrudeGeometry(sh,{depth:0.05, bevelEnabled:true, bevelSize:0.04, bevelThickness:0.03, bevelSegments:4, curveSegments:10});
-  lidGeo.rotateX(-Math.PI/2);
-  var lid=new THREE.Mesh(lidGeo, lidM); lid.scale.set(1.16,1,1.14); lid.position.y=1.24; lid.castShadow=true; g.add(lid);
-  var handle=new THREE.Mesh(new THREE.TorusGeometry(0.12,0.02,8,20,Math.PI), lidM);
-  handle.position.set(0,1.32,0.42); g.add(handle);
-  var axle=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.74,8), new THREE.MeshStandardMaterial({color:0x333333, metalness:0.7, roughness:0.4}));
-  axle.rotation.z=Math.PI/2; axle.position.set(0,0.13,-0.42); g.add(axle);
-  for(var wsd=-1;wsd<=1;wsd+=2){
-    var wh=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.08,24), new THREE.MeshStandardMaterial({color:0x111111, roughness:0.8}));
-    wh.rotation.z=Math.PI/2; wh.position.set(wsd*0.36,0.13,-0.42); g.add(wh);
-  }
-  g.rotation.y=Math.PI;   // poignée côté route (vers le joueur après rotation)
-  g.scale.setScalar(1.2);
-  g.userData.type='bin'; g.userData.r=0.65; g.userData.extra=0;
-  return g;
+// sandwich triangle géant : la tranche garnie, inclinée, fait face au joueur
+var SAND=null;
+function sandParts(){
+  if(SAND) return SAND; var L=1.3, r=rngOf(77), P=[];
+  function tex(crust){ var c=document.createElement('canvas'); c.width=c.height=256; var x=c.getContext('2d'); x.fillStyle='#f6e6c4'; x.fillRect(0,0,256,256);
+    for(var i=0;i<900;i++){ var s=0.6+r()*r()*5; x.fillStyle=r()<0.55?'rgba(196,160,104,'+(0.12+r()*0.30)+')':'rgba(255,250,235,0.55)'; x.beginPath(); x.ellipse(r()*256,r()*256,s*1.3,s,r()*3,0,7); x.fill(); }
+    if(crust){ [[0,0,17,256],[0,239,256,17]].forEach(function(b){ var g=b[2]<b[3]?x.createLinearGradient(0,0,22,0):x.createLinearGradient(0,256,0,234); g.addColorStop(0,'#8a4f1d'); g.addColorStop(0.65,'#c98a3e'); g.addColorStop(1,'rgba(214,160,86,0)'); x.fillStyle=g; x.fillRect(b[2]<b[3]?0:0,b[2]<b[3]?0:234,b[2]<b[3]?22:256,b[2]<b[3]?256:22); }); }
+    var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1/L,1/L); t.anisotropy=8; return t; }
+  function M9(o){ return new THREE.MeshStandardMaterial(Object.assign({roughness:0.8,emissiveIntensity:0.22},o,{emissive:o.color||0x8a7a5c})); }
+  // couche découpée en triangle ; le bord de la coupe ondule et déborde
+  function layer(out,wave,depth,x,mats,bev){ var s=new THREE.Shape(), n=26, i; s.moveTo(0,0); s.lineTo(L,0); for(i=0;i<=n;i++){ var k=i/n, e=Math.sin(k*Math.PI), p=(out+wave*(Math.sin(k*23+x*40)*0.6+Math.sin(k*41+x*90)*0.4))*Math.min(1,e*4); s.lineTo(L*(1-k)+p*0.707,L*k+p*0.707); } s.lineTo(0,0);
+    var g=new THREE.ExtrudeGeometry(s,{depth:depth,bevelEnabled:!!bev,bevelSize:0.02,bevelThickness:0.02,bevelSegments:3}); g.translate(-L/2,0,-depth/2); g.rotateY(-Math.PI/2); g.translate(x,0,0); P.push([g,mats]); }
+  var face=new THREE.MeshStandardMaterial({map:tex(true),roughness:0.95,emissive:0x5a4a30,emissiveIntensity:0.25}), crumb=new THREE.MeshStandardMaterial({map:tex(false),roughness:0.95,emissive:0x5a4a30,emissiveIntensity:0.25});
+  layer(0,0.006,0.20,-0.36,[face,crumb],true); layer(0,0.006,0.20,0.36,[face,crumb],true);
+  layer(0.035,0.02,0.055,-0.185,M9({color:0xf29aa0,roughness:0.5})); layer(0.05,0.025,0.05,-0.125,M9({color:0xe9808a,roughness:0.5}));       // jambon
+  layer(0.05,0.004,0.06,0.10,M9({color:0xffc531,roughness:0.45})); layer(0.015,0.01,0.05,0.215,M9({color:0xfff6da,roughness:0.4}));             // fromage, mayonnaise
+  // tomates : rondelles à moitié sorties de la coupe
+  var red=M9({color:0xd92a1c,roughness:0.25}), pulp=M9({color:0xf0583c,roughness:0.3}); for(var i=0;i<4;i++){ var k=0.17+i*0.22; [[0.17,0.075,red,0],[0.135,0.082,pulp,0]].forEach(function(q){ var c=new THREE.CylinderGeometry(q[0],q[0],q[1],28); c.rotateZ(Math.PI/2); c.translate(-0.012+(i%2)*0.02,L*k-0.06,L/2-L*k-0.06); P.push([c,q[2]]); }); }
+  // salade : feuilles froissées
+  [[-0.245,0x7cc23c,0.10],[0.045,0x5dab2f,0.085],[0.165,0x8fd04a,0.11]].forEach(function(q,j){ var g=new THREE.PlaneGeometry(L*1.36,0.30,90,5), p=g.attributes.position; for(var i=0;i<p.count;i++){ var t=p.getX(i)/(L*1.36)+0.5, h=p.getY(i)/0.30+0.5, o=(h*0.30-0.30+q[2]+h*(0.030*Math.sin(t*34+j*2)+0.018*Math.sin(t*83+j)))*0.707*Math.min(1,Math.sin(t*Math.PI)*5+0.15), d=h*h*(0.040*Math.sin(t*57+j*3)+0.022*Math.sin(t*121)); p.setXYZ(i,q[0]+d,L*(0.02+t*0.96)+o,L/2-L*(0.02+t*0.96)+o); } g.computeVertexNormals(); P.push([g,M9({color:q[1],roughness:0.55,side:THREE.DoubleSide})]); });
+  P.forEach(function(q){ q[0].userData.shared=true; }); return SAND=P; }
+function makeSandwich(){
+  var g=new THREE.Group(), b=new THREE.Group(); sandParts().forEach(function(q){ var m=new THREE.Mesh(q[0],q[1]); m.castShadow=true; m.receiveShadow=true; b.add(m); });
+  b.position.y=0.05; b.rotation.y=(Math.random()<0.5?-1:1)*(0.30+Math.random()*0.25); g.add(b); g.scale.setScalar(1.18);
+  g.userData.type='sandwich'; g.userData.r=0.65; g.userData.extra=0; return g;
 }
+
 function makeBanana(){
   var g = new THREE.Group();
   var mat = new THREE.MeshStandardMaterial({color:0xffd23f, roughness:0.5, emissive:0x554400, emissiveIntensity:0.25});
@@ -3438,7 +3426,7 @@ function makeTrafficCar(){
 }
 
 var obstacles = [];
-var OB_MAKERS = [makeCop, makeCop, makeBin, makeBanana];
+var OB_MAKERS = [makeCop, makeCop, makeSandwich, makeBanana];
 var spawnTimer = 0;
 var trafficTimer = 3;
 
@@ -3693,7 +3681,7 @@ function startGame(){
   musicVolume(0.6);
   playMusic();
 }
-var REMARKS=['Presque la frontière !','La douane te salue.','Peau de banane fatale.','Poubelle 1 — TOTO 0.','Fouille au corps en approche…'];
+var REMARKS=['Presque la frontière !','La douane te salue.','Peau de banane fatale.','Sandwich triangle 1 — TOTO 0.','Fouille au corps en approche…'];
 var CAR_REMARKS=['Percuté par une Twingo. La honte.','Collision frontale. Aïe.','Elle avait ses pleins phares, pourtant.','Le constat amiable va être long.'];
 // ============================================================ CLASSEMENT EN LIGNE (Firestore, règles : ajout de scores plausibles seulement)
 var LB=(function(){
